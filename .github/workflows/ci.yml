@@ -19,7 +19,7 @@ jobs:
             go: "1.13.x"
           - os: ubuntu-24.04
             go: "1.26.x"
-          - os: macos-14
+          - os: macos-latest
             go: "1.26.x"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
