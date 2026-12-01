@@ -16,19 +16,19 @@
 
 package types
 
-//PublicKeyURL holds URL and pub for a peer
+// PublicKeyURL holds URL and pub for a peer
 type PublicKeyURL struct {
 	PublicKey []byte `key:"true"`
 	URL       string
 }
 
-//NewPublicKeyURL create new peer based on pk and URL
+// NewPublicKeyURL create new peer based on pk and URL
 func NewPublicKeyURL(pKey []byte, nodeURL string) *PublicKeyURL {
 	p := PublicKeyURL{PublicKey: pKey, URL: nodeURL}
 	return &p
 }
 
-//FindPublicKeyURL will find a peer
+// FindPublicKeyURL will find a peer
 func FindPublicKeyURL(publicKey []byte) (*PublicKeyURL, error) {
 	var p PublicKeyURL
 	err := DBI.Find("PublicKey", publicKey, &p)
@@ -38,12 +38,12 @@ func FindPublicKeyURL(publicKey []byte) (*PublicKeyURL, error) {
 	return &p, nil
 }
 
-//Save save a PublicKeyURL into db
+// Save save a PublicKeyURL into db
 func (p *PublicKeyURL) Save() error {
 	return DBI.Save(p)
 }
 
-//Delete delete a PublicKeyURL on db
+// Delete delete a PublicKeyURL on db
 func (p *PublicKeyURL) Delete() error {
 	return DBI.Delete(p)
 }

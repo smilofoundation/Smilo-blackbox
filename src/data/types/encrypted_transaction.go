@@ -64,12 +64,12 @@ func FindEncryptedTransaction(hash []byte) (*EncryptedTransaction, error) {
 	return &t, nil
 }
 
-//Save saves into db
+// Save saves into db
 func (et *EncryptedTransaction) Save() error {
 	return DBI.Save(et)
 }
 
-//Delete delete it on the db
+// Delete delete it on the db
 func (et *EncryptedTransaction) Delete() error {
 	return DBI.Delete(et)
 }

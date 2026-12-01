@@ -31,12 +31,12 @@ func FindEncryptedRawTransaction(hash []byte) (*EncryptedRawTransaction, error) 
 	return &t, nil
 }
 
-//Save saves into db
+// Save saves into db
 func (et *EncryptedRawTransaction) Save() error {
 	return DBI.Save(et)
 }
 
-//Delete delete it on the db
+// Delete delete it on the db
 func (et *EncryptedRawTransaction) Delete() error {
 	return DBI.Delete(et)
 }

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the version the blackbox binaries of go-smilo are built with
+          - os: ubuntu-22.04
+            go: "1.13.x"
+          - os: ubuntu-24.04
+            go: "1.26.x"
+          - os: macos-latest
+            go: "1.26.x"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Build
+        run: go build -o blackbox main.go
+      - name: Unit tests
+        run: go test ./src/... -timeout=20m
+      - name: Integration tests, a network of blackbox processes
+        run: make integration-test
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - run: make lint
+
+  # one check to require in the branch protection of master
+  ci:
+    needs: [test, lint]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ]; done

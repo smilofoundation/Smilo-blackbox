@@ -29,6 +29,7 @@ import (
 
 	"crypto/tls"
 	"path"
+	"path/filepath"
 
 	"github.com/facebookgo/grace/gracehttp"
 	"github.com/gorilla/mux"
@@ -112,7 +113,7 @@ func SetLogger(loggers *logrus.Entry) {
 
 }
 
-//NewServer will create a new http server instance -- pub and private
+// NewServer will create a new http server instance -- pub and private
 func NewServer(Hostaddr, Port string) (*http.Server, *http.Server) {
 	publicAPI, privateAPI = InitRouting()
 	log.WithField("Hostaddr", Hostaddr).WithField("Port", Port).Info("Will create a new http server instance")
@@ -130,7 +131,7 @@ func NewServer(Hostaddr, Port string) (*http.Server, *http.Server) {
 
 }
 
-//StartServer will start the server
+// StartServer will start the server
 func StartServer() {
 	port, hostaddr, isTLS, workDir := config.Port.Value, config.Hostaddr.Value, config.IsTLS.Destination, config.WorkDir.Value
 	data.Start()
@@ -186,50 +187,46 @@ func StartServer() {
 		}()
 	}
 
-	finalPath := utils.BuildFilename(config.Socket.Value)
-	err := os.Remove(finalPath)
-	if err != nil {
-		log.WithError(err).Error("Could not os.Remove(finalPath), 1")
-	}
-
+	// kept from before: the public API starts in its own goroutine
 	time.Sleep(1 * time.Second)
-	err = os.MkdirAll(finalPath, os.FileMode(0755))
-	if err != nil {
-		log.Fatalf("Failed to start IPC Server at %s", config.Socket.Value)
-	}
-
-	err = os.Remove(finalPath)
-	if err != nil {
-		log.WithError(err).Error("Could not os.Remove(finalPath), 2")
-	}
-
-	defer func() {
-		err = os.Remove(finalPath)
-		if err != nil {
-			log.WithError(err).Error("Could not os.Remove(finalPath), 3")
-		}
-	}()
 
 	log.Info("Starting IPC Server at, ", config.Socket.Value)
-	go func() {
-		sock, err := net.Listen("unix", finalPath)
-		if err != nil {
-			log.Fatalf("Failed to start IPC Server at %s", config.Socket.Value)
-		}
-		err = os.Chmod(finalPath, 0600)
-		if err != nil {
-			log.WithError(err).Error("Could not os.Chmod(finalPath, 0600)")
-		}
+	if err := startIPC(priv, utils.BuildFilename(config.Socket.Value)); err != nil {
+		log.WithError(err).Fatalf("Failed to start IPC Server at %s", config.Socket.Value)
+	}
+}
 
-		err = priv.Serve(sock)
-		if err != nil {
+// startIPC serves the private API on a unix socket. The socket exists when it
+// returns, and stays until the server is closed.
+//
+// It is made here, before returning, and nothing removes it afterwards: it used
+// to be made in a goroutine while a deferred call removed the same path, so the
+// socket was lost whenever that removal ran second.
+func startIPC(priv *http.Server, socket string) error {
+	// a socket left behind by an earlier run would make Listen fail
+	if err := os.Remove(socket); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(socket), os.FileMode(0755)); err != nil {
+		return err
+	}
+	sock, err := net.Listen("unix", socket)
+	if err != nil {
+		return err
+	}
+	if err := os.Chmod(socket, 0600); err != nil {
+		log.WithError(err).Error("Could not os.Chmod(socket, 0600)")
+	}
+	go func() {
+		if err := priv.Serve(sock); err != nil && err != http.ErrServerClosed {
 			log.Errorf("Error: %v", err)
 			os.Exit(1)
 		}
 	}()
+	return nil
 }
 
-//InitRouting will init routing
+// InitRouting will init routing
 func InitRouting() (*mux.Router, *mux.Router) {
 
 	publicAPI := mux.NewRouter()
