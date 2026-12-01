@@ -44,18 +44,18 @@ func GetKeyValue(name string, keyString string) string {
 }
 
 func GetTagged(dat interface{}) interface{} {
-	switch dat.(type) { //nolint
+	switch v := dat.(type) {
 	case *types.EncryptedTransaction:
-		dat2 := EncryptedTransaction(*dat.(*types.EncryptedTransaction))
+		dat2 := EncryptedTransaction(*v)
 		return &dat2
 	case *types.EncryptedRawTransaction:
-		dat2 := EncryptedRawTransaction(*dat.(*types.EncryptedRawTransaction))
+		dat2 := EncryptedRawTransaction(*v)
 		return &dat2
 	case *types.PublicKeyURL:
-		dat2 := PublicKeyURL(*dat.(*types.PublicKeyURL))
+		dat2 := PublicKeyURL(*v)
 		return &dat2
 	case *types.Peer:
-		dat2 := Peer(*dat.(*types.Peer))
+		dat2 := Peer(*v)
 		return &dat2
 	default:
 		return dat
@@ -63,18 +63,18 @@ func GetTagged(dat interface{}) interface{} {
 }
 
 func GetUntagged(dat interface{}, gen interface{}) {
-	switch dat.(type) { //nolint
+	switch v := dat.(type) {
 	case *EncryptedTransaction:
-		dat2 := types.EncryptedTransaction(*dat.(*EncryptedTransaction))
+		dat2 := types.EncryptedTransaction(*v)
 		*gen.(*types.EncryptedTransaction) = dat2
 	case *EncryptedRawTransaction:
-		dat2 := types.EncryptedRawTransaction(*dat.(*EncryptedRawTransaction))
+		dat2 := types.EncryptedRawTransaction(*v)
 		*gen.(*types.EncryptedRawTransaction) = dat2
 	case *PublicKeyURL:
-		dat2 := types.PublicKeyURL(*dat.(*PublicKeyURL))
+		dat2 := types.PublicKeyURL(*v)
 		*gen.(*types.PublicKeyURL) = dat2
 	case *Peer:
-		dat2 := types.Peer(*dat.(*Peer))
+		dat2 := types.Peer(*v)
 		*gen.(*types.Peer) = dat2
 	}
 }

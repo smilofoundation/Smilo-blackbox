@@ -113,7 +113,7 @@ func SetLogger(loggers *logrus.Entry) {
 
 }
 
-//NewServer will create a new http server instance -- pub and private
+// NewServer will create a new http server instance -- pub and private
 func NewServer(Hostaddr, Port string) (*http.Server, *http.Server) {
 	publicAPI, privateAPI = InitRouting()
 	log.WithField("Hostaddr", Hostaddr).WithField("Port", Port).Info("Will create a new http server instance")
@@ -131,7 +131,7 @@ func NewServer(Hostaddr, Port string) (*http.Server, *http.Server) {
 
 }
 
-//StartServer will start the server
+// StartServer will start the server
 func StartServer() {
 	port, hostaddr, isTLS, workDir := config.Port.Value, config.Hostaddr.Value, config.IsTLS.Destination, config.WorkDir.Value
 	data.Start()
@@ -226,7 +226,7 @@ func startIPC(priv *http.Server, socket string) error {
 	return nil
 }
 
-//InitRouting will init routing
+// InitRouting will init routing
 func InitRouting() (*mux.Router, *mux.Router) {
 
 	publicAPI := mux.NewRouter()

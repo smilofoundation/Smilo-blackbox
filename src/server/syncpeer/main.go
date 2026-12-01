@@ -60,7 +60,7 @@ func getOrCreateCertPool() *x509.CertPool {
 	return rootCAs
 }
 
-//AppendCertificate append cert
+// AppendCertificate append cert
 func AppendCertificate(cert []byte) bool {
 	ok := tr.TLSClientConfig.RootCAs.AppendCertsFromPEM(cert)
 	if !ok {
@@ -89,7 +89,7 @@ func SetupHTTPClientWrapper() *HTTPClientWrapper {
 	return &clientWrapper
 }
 
-//StartSync start sync
+// StartSync start sync
 func StartSync() {
 	go sync()
 }
@@ -106,7 +106,7 @@ func StartSync() {
 //	timeBetweenCycles = time.Duration(seconds) * time.Second
 //}
 
-//SetHostURL set host
+// SetHostURL set host
 func SetHostURL(url string) {
 	hostURL = url
 }
@@ -210,7 +210,7 @@ func PeerAdd(url string) {
 	peerAddAll(url)
 }
 
-//GetPeers get peers
+// GetPeers get peers
 func GetPeers() []string {
 	peerList, err := types.GetAllPeers()
 	if err != nil {
@@ -223,7 +223,7 @@ func GetPeers() []string {
 	return urls
 }
 
-//GetPeerURL get url
+// GetPeerURL get url
 func GetPeerURL(publicKey []byte) (string, error) {
 
 	peer, err := types.FindPublicKeyURL(publicKey)
@@ -236,7 +236,7 @@ func GetPeerURL(publicKey []byte) (string, error) {
 	return "", errors.New("unknown Public Key Peer")
 }
 
-//GetPublicKeysFromOtherNode get pub from other nodes
+// GetPublicKeysFromOtherNode get pub from other nodes
 func GetPublicKeysFromOtherNode(url string, publicKey []byte) ([][]byte, []string, error) {
 	nonce, err := crypt.NewRandomNonce()
 	if err != nil {
@@ -296,7 +296,7 @@ func GetPublicKeysFromOtherNode(url string, publicKey []byte) ([][]byte, []strin
 	return retPubKeys, responseJSON.PeerURLs, nil
 }
 
-//GetHTTPClient get http client
+// GetHTTPClient get http client
 func GetHTTPClient() *HTTPClientWrapper {
 	return client
 }

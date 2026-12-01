@@ -51,34 +51,12 @@ test-all: clean
 test-race: clean ## Run tests with -race. Note: expected to fail, but look for "DATA RACE" failures specifically
 	go test ./src/... -timeout=5m -race
 
-lint: clean ## Run linters. Use make install-linters first.
-	golangci-lint run --deadline=3m --disable-all --tests \
-		-E deadcode \
-		-E errcheck \
-		-E staticcheck \
-		-E goconst \
-		-E goimports \
-		-E golint \
-		-E typecheck \
-		-E ineffassign \
-		-E maligned \
-		-E misspell \
-		-E nakedret \
-		-E structcheck \
-		-E unconvert \
-		-E varcheck \
-		-E govet \
-		-E gosec \
-		-E interfacer \
-		-E staticcheck \
-		-E unparam \
-		-E goimports \
-		-E unconvert \
-		-E stylecheck \
-		-E bodyclose \
-		-E gosimple \
-		-E unused \
-		--exclude="should not use ALL_CAPS in Go names; use CamelCase instead,don't use ALL_CAPS in Go names; use CamelCase"
+GOLANGCI_LINT = go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+
+lint: clean ## Check formatting and run linters, as CI does
+	test -z "$$(gofmt -l main.go src test)"
+	$(GOLANGCI_LINT) run --timeout=5m --tests --disable-all \
+		-E errcheck,gosimple,govet,ineffassign,misspell,staticcheck,typecheck,unused
 
 lint-cyclo: clean ## Run linters. Use make install-linters first.
 	vendorcheck ./src/...
@@ -173,9 +151,8 @@ integration-network-up:
 	sleep 1
 
 integration-test: build integration-clean build integration-network-up
-	go test ./test/... -timeout=10m -count=1 || true
-	killall -1 blackbox
-	make integration-clean
+	go test ./test/... -timeout=10m -count=1; status=$$?; \
+		killall -1 blackbox; $(MAKE) integration-clean; exit $$status
 
 integration-network-down:
 	killall -1 blackbox

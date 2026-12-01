@@ -2,7 +2,7 @@
 
 Official Golang implementation of the Smilo Vault protocol. 
 
-[![Build Status](https://travis-ci.org/smilofoundation/Smilo-blackbox.svg?branch=master)](https://travis-ci.org/smilofoundation/Smilo-blackbox)
+[![CI](https://github.com/smilofoundation/Smilo-blackbox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/smilofoundation/Smilo-blackbox/actions/workflows/ci.yml)
 [![GoDoc](https://godoc.org/github.com/smilofoundation/Smilo-blackbox?status.svg)](https://godoc.org/github.com/smilofoundation/Smilo-blackbox)
 [![Go Report Card](https://goreportcard.com/badge/github.com/smilofoundation/Smilo-blackbox)](https://goreportcard.com/report/github.com/smilofoundation/Smilo-blackbox)
 [![Docker Repository on Quay](https://quay.io/repository/smilo/smilo-blackbox/status "Docker Repository on Quay")](https://quay.io/repository/smilo/smilo-blackbox)

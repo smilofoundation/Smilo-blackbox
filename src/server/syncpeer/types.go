@@ -5,20 +5,20 @@ import (
 	"net/http"
 )
 
-//PartyInfoRequest used to marshal/unmarshal json
+// PartyInfoRequest used to marshal/unmarshal json
 type PartyInfoRequest struct {
 	SenderURL   string `json:"url"`
 	SenderKey   string `json:"key"`
 	SenderNonce string `json:"nonce"`
 }
 
-//PartyInfoResponse used to marshal/unmarshal json
+// PartyInfoResponse used to marshal/unmarshal json
 type PartyInfoResponse struct {
 	PublicKeys []ProvenPublicKey `json:"publicKeys"`
 	PeerURLs   []string          `json:"peers"`
 }
 
-//ProvenPublicKey used to marshal/unmarshal json
+// ProvenPublicKey used to marshal/unmarshal json
 type ProvenPublicKey struct {
 	Key   string `json:"key"`
 	Proof string `json:"proof"`

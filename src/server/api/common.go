@@ -32,7 +32,7 @@ import (
 	"Smilo-blackbox/src/utils"
 )
 
-//GetVersion Request path "/version", response plain text version ID
+// GetVersion Request path "/version", response plain text version ID
 func GetVersion(w http.ResponseWriter, r *http.Request) {
 	_, err := w.Write([]byte(utils.BlackBoxVersion))
 	if err != nil {
@@ -40,7 +40,7 @@ func GetVersion(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-//Upcheck Request path "/upcheck", response plain text upcheck message.
+// Upcheck Request path "/upcheck", response plain text upcheck message.
 func Upcheck(w http.ResponseWriter, r *http.Request) {
 	_, err := w.Write([]byte(utils.UpcheckMessage))
 	if err != nil {
@@ -48,17 +48,17 @@ func Upcheck(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-//API Request path "/api", response json rest api spec.
+// API Request path "/api", response json rest api spec.
 func API(w http.ResponseWriter, r *http.Request) {
 	// TODO: Implement an api endpoint
 }
 
-//UnknownRequest will debug unknown reqs
+// UnknownRequest will debug unknown reqs
 func UnknownRequest(w http.ResponseWriter, r *http.Request) {
 	log.Debug("UnknownEndPoint")
 }
 
-//RetrieveJSONPayload will retrieve payload based on request
+// RetrieveJSONPayload will retrieve payload based on request
 func RetrieveJSONPayload(w http.ResponseWriter, r *http.Request, key []byte, to []byte) {
 	payload := RetrieveAndDecryptPayload(w, r, key, to)
 	if payload != nil {
@@ -71,7 +71,7 @@ func RetrieveJSONPayload(w http.ResponseWriter, r *http.Request, key []byte, to 
 	}
 }
 
-//RetrieveAndDecryptPayload will retrieve and decrypt the payload
+// RetrieveAndDecryptPayload will retrieve and decrypt the payload
 func RetrieveAndDecryptPayload(w http.ResponseWriter, r *http.Request, key []byte, to []byte) []byte {
 	encTrans, err := types.FindEncryptedTransaction(key)
 	if err != nil || encTrans == nil {
@@ -92,7 +92,7 @@ func RetrieveAndDecryptPayload(w http.ResponseWriter, r *http.Request, key []byt
 	return payload
 }
 
-//PushTransactionForOtherNodes will push encrypted transaction to other nodes
+// PushTransactionForOtherNodes will push encrypted transaction to other nodes
 func PushTransactionForOtherNodes(encryptedTransaction types.EncryptedTransaction, recipient []byte) error {
 	url, err := syncpeer.GetPeerURL(recipient)
 	if err == nil {

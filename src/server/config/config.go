@@ -103,7 +103,7 @@ func initLog() {
 	})
 }
 
-//Init will init cli and logs
+// Init will init cli and logs
 func Init(app *cli.App) {
 	initLog()
 	setCommandList(app)
@@ -113,7 +113,7 @@ func setCommandList(app *cli.App) {
 	app.Flags = []cli.Flag{GenerateKeys, MigrateDB, ConfigFile, DBEngine, DBFile, DBEngineDest, DBFileDest, PeersDBFile, Port, Hostaddr, Socket, OtherNodes, PublicKeys, PrivateKeys, Storage, HostName, WorkDir, IsTLS, ServCert, ServKey, RootCert, CPUProfiling, P2PEnabled}
 }
 
-//LoadConfig will load cfg
+// LoadConfig will load cfg
 func LoadConfig(configPath string) error {
 	byteValue, err := utils.ReadAllFile(configPath, log)
 	if err != nil {
@@ -197,7 +197,7 @@ func parseConfigValues() {
 	}
 }
 
-//ReadPrimaryKey will read pk
+// ReadPrimaryKey will read pk
 func ReadPrimaryKey(pkFile string) ([]byte, error) {
 	byteValue, err := utils.ReadAllFile(pkFile, log)
 	if err != nil {
@@ -218,7 +218,7 @@ func ReadPrimaryKey(pkFile string) ([]byte, error) {
 	return decodedPrivateKey[0:32], err
 }
 
-//ReadPublicKey will read pub
+// ReadPublicKey will read pub
 func ReadPublicKey(pubFile string) ([]byte, error) {
 	byteValue, err := utils.ReadAllFile(pubFile, log)
 	if err != nil {

@@ -20,6 +20,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -279,7 +280,7 @@ func createNewEncodedTransaction(w http.ResponseWriter, r *http.Request, payload
 		// TODO: Think about a retry queue, it will be useful for mobile blackboxes
 		msg := "Unable to find peers for: " + strings.Join(failed, ",")
 		requestError(w, http.StatusExpectationFailed, msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New(msg)
 	}
 	return encTrans, nil
 }

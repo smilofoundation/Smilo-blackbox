@@ -18,7 +18,7 @@ package types
 
 import "time"
 
-//Peer holds peer synchronization information
+// Peer holds peer synchronization information
 type Peer struct {
 	URL         string `key:"true"`
 	PublicKeys  [][]byte
@@ -28,13 +28,13 @@ type Peer struct {
 	NextUpdate  time.Time
 }
 
-//NewPublicKeyURL create new peer based on pk and URL
+// NewPublicKeyURL create new peer based on pk and URL
 func NewPeer(url string) *Peer {
 	p := Peer{URL: url, PublicKeys: make([][]byte, 0, 128), Failures: 0, Tries: 0, NextUpdate: time.Now()}
 	return &p
 }
 
-//FindPublicKeyURL will find a peer
+// FindPublicKeyURL will find a peer
 func FindPeer(URL string) (*Peer, error) {
 	var p Peer
 	err := DBI.Find("URL", URL, &p)
@@ -47,12 +47,12 @@ func FindPeer(URL string) (*Peer, error) {
 	return &p, nil
 }
 
-//Save save a peer into db
+// Save save a peer into db
 func (p *Peer) Save() error {
 	return DBI.Save(p)
 }
 
-//Delete delete a peer on db
+// Delete delete a peer on db
 func (p *Peer) Delete() error {
 	return DBI.Delete(p)
 }

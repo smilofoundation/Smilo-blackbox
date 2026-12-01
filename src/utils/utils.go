@@ -41,7 +41,7 @@ const (
 	HeaderKey = "c11n-key"
 )
 
-//BuildFilename will build a filename with correct path based on pwd
+// BuildFilename will build a filename with correct path based on pwd
 func BuildFilename(filename string) string {
 	currentDir, err := os.Getwd()
 	if err != nil {

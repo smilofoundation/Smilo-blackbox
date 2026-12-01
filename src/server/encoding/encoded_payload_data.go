@@ -27,7 +27,7 @@ import (
 	"Smilo-blackbox/src/crypt"
 )
 
-//EncodedPayloadData holds the encoded payload data (sender,nonce,cipher,recipientNonce and list)
+// EncodedPayloadData holds the encoded payload data (sender,nonce,cipher,recipientNonce and list)
 type EncodedPayloadData struct {
 	Sender         []byte
 	Nonce          []byte
@@ -36,7 +36,7 @@ type EncodedPayloadData struct {
 	RecipientList  [][]byte
 }
 
-//Serialize obj
+// Serialize obj
 func (e *EncodedPayloadData) Serialize() *[]byte {
 	var buffer = bytes.NewBuffer([]byte{})
 	serializeBytes(e.Sender, buffer)
@@ -52,7 +52,7 @@ func (e *EncodedPayloadData) Serialize() *[]byte {
 	return &ret
 }
 
-//Deserialize obj
+// Deserialize obj
 func Deserialize(encodedPayload []byte) *EncodedPayloadData {
 	e := EncodedPayloadData{}
 	buffer := bytes.NewBuffer(encodedPayload)
@@ -64,7 +64,7 @@ func Deserialize(encodedPayload []byte) *EncodedPayloadData {
 	return &e
 }
 
-//EncodePayloadData encode payload data
+// EncodePayloadData encode payload data
 func EncodePayloadData(payload []byte, sender []byte, recipients [][]byte) (*EncodedPayloadData, error) {
 	masterkey, err := crypt.NewRandomKey()
 	if err != nil {
@@ -95,7 +95,7 @@ func EncodePayloadData(payload []byte, sender []byte, recipients [][]byte) (*Enc
 	return &e, nil
 }
 
-//Decode will decode
+// Decode will decode
 func (e *EncodedPayloadData) Decode(to []byte) []byte {
 	var publicKey = to
 	privateKey := crypt.GetPrivateKey(e.Sender)
