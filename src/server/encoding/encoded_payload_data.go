@@ -154,15 +154,35 @@ func deserializeBytes(buffer *bytes.Buffer) []byte {
 		return []byte{}
 	}
 	size := binary.BigEndian.Uint64(sizeB)
+	// the length is the word of whoever sent the payload: a larger one than
+	// there is left gives what is left, also when it does not fit an int
+	if size > uint64(buffer.Len()) {
+		size = uint64(buffer.Len())
+	}
 	data := buffer.Next(int(size))
 	return data
 }
 
 func deserializeArray(buffer *bytes.Buffer) [][]byte {
 	sizeB := buffer.Next(8)
+	if len(sizeB) < 8 {
+		logrus.Error("Could not read the size of an array")
+		return nil
+	}
 	size := binary.BigEndian.Uint64(sizeB)
+	// The count is the word of whoever sent the payload. Each element takes at
+	// least the 8 bytes of its length, a larger count is not a payload: it must
+	// not decide how much is allocated or how long the loop runs.
+	if size > uint64(buffer.Len())/8 {
+		logrus.WithField("count", size).Error("An array has more elements than the payload can hold")
+		return nil
+	}
 	data := make([][]byte, size)
 	for i := uint64(0); i < size; i++ {
+		if buffer.Len() < 8 {
+			logrus.Error("An array ends before its last element")
+			return nil
+		}
 		data[i] = deserializeBytes(buffer)
 	}
 	return data
