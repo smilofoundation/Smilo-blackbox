@@ -30,6 +30,9 @@ var emptyNounce = []byte("\000\000\000\000\000\000\000\000\000\000\000\000\000\0
 
 var computedKeys = make(map[string][]byte)
 
+// maxComputedKeys is how many shared keys are kept: the cache starts again when it has that many.
+var maxComputedKeys = 4096
+
 var mutex = sync.RWMutex{}
 
 var ReadRandom = func(b []byte) (n int, err error) {
@@ -93,6 +96,10 @@ func ComputeSharedKey(senderKey []byte, publicKey []byte) []byte {
 		} else {
 			mutex.Lock()
 			defer mutex.Unlock()
+			if len(computedKeys) >= maxComputedKeys {
+				// the key of whoever sends a payload is in it: a peer can make as many as it likes
+				computedKeys = make(map[string][]byte)
+			}
 			computedKeys[string(senderKey)+string(publicKey)] = ret
 		}
 	}

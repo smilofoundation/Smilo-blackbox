@@ -231,3 +231,61 @@ func getResponseData(response *http.Response) (string, error) {
 
 	return ret, nil
 }
+
+// The raw send of a client, with vaults which are processes: the payload is stored on its own vault before the recipients
+// are known (/storeraw of the public API), the transaction which is signed holds the key, and /sendsignedtx gives the
+// payload to the recipients under that key.
+func TestIntegrationRawSend(t *testing.T) {
+	storeBody, err := json.Marshal(map[string]string{"payload": TEST_PAYLOAD, "from": testServers[0].PublicKey})
+	require.NoError(t, err)
+	var stored api.KeyJSON
+	require.NoError(t, json.Unmarshal([]byte(DoPostJSONRequest(t, "http://localhost:9001/storeraw", string(storeBody))), &stored))
+	require.NotEmpty(t, stored.Key)
+
+	// the node gives the key to its vault with the recipients, over the socket
+	req, err := http.NewRequest("POST", "http+unix://myservice/sendsignedtx", bytes.NewBufferString(stored.Key))
+	require.NoError(t, err)
+	req.Header.Set("c11n-to", testServers[1].PublicKey+","+testServers[2].PublicKey)
+	response, err := testServers[0].Client.Do(req)
+	require.NoError(t, err)
+	answer, err := getResponseData(response)
+	require.NoError(t, err)
+	require.Equal(t, 200, response.StatusCode, answer)
+	require.Equal(t, stored.Key, answer, "the key of the payload which the recipients got is the one of /storeraw")
+
+	// the sender and the two recipients read it under that key, the others do not have it
+	for i := 0; i < 5; i++ {
+		req, err := http.NewRequest("GET", "http+unix://myservice/receiveraw", nil)
+		require.NoError(t, err)
+		req.Header.Set("c11n-key", stored.Key)
+		response, err := testServers[i].Client.Do(req)
+		require.NoError(t, err)
+		body, err := getResponseData(response)
+		require.NoError(t, err)
+		if i < 3 {
+			require.Equal(t, 200, response.StatusCode, "server %d: %s", i, body)
+			require.Equal(t, TEST_PAYLOAD, body, "server %d", i)
+		} else {
+			require.Equal(t, 404, response.StatusCode, "server %d held the payload of a raw send which was not for it", i)
+		}
+	}
+
+	// a push with a key which is not the key of the payload is refused by a vault
+	other := sendTestPayload(t, testServers[0], []string{testServers[3].PublicKey}).Key
+	pushed := rawPayloadOf(t, testServers[3], other)
+	push, err := http.NewRequest("POST", "http://localhost:9005/push", bytes.NewBufferString(pushed))
+	require.NoError(t, err)
+	push.Header.Set("c11n-key", stored.Key)
+	pushResponse, err := syncpeer.GetHTTPClient().Do(push)
+	require.NoError(t, err)
+	body, _ := getResponseData(pushResponse)
+	require.Equal(t, 400, pushResponse.StatusCode, body)
+	require.Contains(t, body, "the key is not the key of the payload")
+}
+
+// rawPayloadOf asks a vault for the encoded payload of a key, as a peer which resends it does.
+func rawPayloadOf(t *testing.T, target TestServer, key string) string {
+	body, err := json.Marshal(map[string]string{"type": "INDIVIDUAL", "publicKey": target.PublicKey, "key": key})
+	require.NoError(t, err)
+	return DoPostJSONRequest(t, "http://localhost:"+fmt.Sprint(target.Port)+"/resend", string(body))
+}

@@ -113,7 +113,7 @@ Metrics Receive a GET request and return Status Code 200 and server internal sta
 ``` go
 func Push(w http.ResponseWriter, r *http.Request)
 ```
-Push It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500.
+Push It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500. With the header "c11n-key" (the payload of a raw transaction, from /sendsignedtx) the payload is kept under that key, which has to be the RawKey of the payload; a payload which no key of this vault opens, or which is not well formed (a box is 48 bytes, at most 1024 of them), is refused with Status Code 400, one above 1 MiB with 413. The answer is the key.
 
 
 
@@ -187,7 +187,7 @@ SendRaw It receives headers "c11n-from" and "c11n-to", payload body and returns 
 ``` go
 func SendSignedTx(w http.ResponseWriter, r *http.Request)
 ```
-SendSignedTx It receives header "c11n-to" and raw transaction hash body and returns Status Code 200 and transaction hash.
+SendSignedTx It receives header "c11n-to" and the key of a stored raw transaction (base64, the body) and returns Status Code 200 and the RawKey of the payload which the recipients got. It opens the stored payload and makes one with the same sender, cipher text and nonce (so the same RawKey), with a box for this vault and one for each recipient; it keeps it under the RawKey and pushes it to every recipient with the header "c11n-key", and a recipient which does not answer that key (a vault older than v2.0.2 answers another hash) is an error: Status Code 417. A stored payload whose key is not its RawKey (stored by a release before v2.0.2) is refused with 400 before anything is sent, and so is one with more than 1024 recipients.
 
 
 
@@ -203,7 +203,7 @@ SetLogger set the logger
 ``` go
 func StoreRaw(w http.ResponseWriter, r *http.Request)
 ```
-StoreRaw It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500.
+StoreRaw It receives a POST request with a payload and "from" and keeps the payload of a raw transaction. It answers the RawKey of the stored payload: the key does not depend on the recipients, which are not known yet, so it is the key which the recipients get the payload under (/sendsignedtx). On error returns Status Code 500; an empty payload is refused with 400. It is on the private API (the node, over its socket) and on the public one (clients).
 
 
 

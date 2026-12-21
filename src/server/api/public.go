@@ -91,7 +91,7 @@ func GetPartyInfo(w http.ResponseWriter, r *http.Request) {
 	syncpeer.PeerAdd(jsonReq.SenderURL)
 }
 
-// Push It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500.
+// Push It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500. With the header "c11n-key" (the payload of a raw transaction, from /sendsignedtx) the payload is kept under that key, which has to be the RawKey of the payload; a payload which no key of this vault opens, or which is not well formed (a box is 48 bytes, at most 1024 of them), is refused with Status Code 400, one above 1 MiB with 413. The answer is the key.
 func Push(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		if rec := recover(); rec != nil {
@@ -100,10 +100,18 @@ func Push(w http.ResponseWriter, r *http.Request) {
 			requestError(w, http.StatusInternalServerError, message)
 		}
 	}()
+	if r.Header.Get(utils.HeaderKey) != "" {
+		// a payload with a key is a raw transaction: the node which sends it keeps it to MaxPayloadSize of its private
+		// transaction, and one with all the boxes of the recipients is not much more than that, base64 coded
+		r.Body = http.MaxBytesReader(w, r.Body, maxKeyedPushSize)
+	}
 	encPayload, err := ioutil.ReadAll(r.Body)
 	if err != nil {
 		message := fmt.Sprintf("Invalid request: %s, error (%s) reading payload.", r.URL, err)
 		log.Error(message)
+		if r.Header.Get(utils.HeaderKey) != "" {
+			requestError(w, http.StatusRequestEntityTooLarge, message)
+		}
 		return
 	}
 	defer func() {
@@ -124,6 +132,11 @@ func Push(w http.ResponseWriter, r *http.Request) {
 		message := fmt.Sprintf("Invalid request: %s, error decoding payload: (%s), %s", r.URL, encPayload, err)
 		log.Error(message)
 		requestError(w, http.StatusBadRequest, message)
+		return
+	}
+
+	if key := r.Header.Get(utils.HeaderKey); key != "" {
+		pushKeyed(w, r, key, payload)
 		return
 	}
 
@@ -329,7 +342,7 @@ func TransactionDelete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// StoreRaw It receives a POST request with a payload and returns Status Code 201 with a payload generated hash, on error returns Status Code 500.
+// StoreRaw It receives a POST request with a payload and "from" and keeps the payload of a raw transaction. It answers the RawKey of the stored payload: the key does not depend on the recipients, which are not known yet, so it is the key which the recipients get the payload under (/sendsignedtx). On error returns Status Code 500; an empty payload is refused with 400. It is on the private API (the node, over its socket) and on the public one (clients).
 func StoreRaw(w http.ResponseWriter, r *http.Request) {
 	var jsonReq StoreRawRequest
 	body, err := ioutil.ReadAll(r.Body)
@@ -356,6 +369,14 @@ func StoreRaw(w http.ResponseWriter, r *http.Request) {
 	payload, err := base64.StdEncoding.DecodeString(jsonReq.Payload)
 	if err != nil {
 		message := fmt.Sprintf("Invalid request: %s, error decoding payload: (%s), %s", r.URL, jsonReq.Payload, err)
+		log.Error(message)
+		requestError(w, http.StatusBadRequest, message)
+		return
+	}
+
+	if len(payload) == 0 {
+		// nothing to keep: and a payload which opens to nothing is not told from one which does not open
+		message := fmt.Sprintf("Invalid request: %s, the payload is empty.", r.URL)
 		log.Error(message)
 		requestError(w, http.StatusBadRequest, message)
 		return
@@ -468,7 +489,9 @@ func createNewEncodedRawTransaction(w http.ResponseWriter, r *http.Request, payl
 		requestError(w, http.StatusInternalServerError, message)
 		return nil
 	}
-	encRawTrans := types.NewEncryptedRawTransaction(*encPayload.Serialize(), encPayload.Sender)
+	// the key of a raw payload does not depend on its recipients: it is in the transaction which is signed before
+	// they are known (SendSignedTx makes the payload which they get with the same key)
+	encRawTrans := types.NewEncryptedRawTransactionWithKey(encPayload.RawKey(), *encPayload.Serialize(), encPayload.Sender)
 	err = encRawTrans.Save()
 	if err != nil {
 		log.WithError(err).Error("Could not encRawTrans.Save()")

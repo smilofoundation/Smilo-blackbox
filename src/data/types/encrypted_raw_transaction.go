@@ -21,6 +21,13 @@ func NewEncryptedRawTransaction(encodedPayload []byte, sender []byte) *Encrypted
 	return &trans
 }
 
+// NewEncryptedRawTransactionWithKey is the same under a key which is not the hash of the payload (the RawKey of the payload).
+func NewEncryptedRawTransactionWithKey(key []byte, encodedPayload []byte, sender []byte) *EncryptedRawTransaction {
+	trans := NewEncryptedRawTransaction(encodedPayload, sender)
+	trans.Hash = key
+	return trans
+}
+
 // FindEncryptedRawTransaction will find a encrypted transaction for a hash
 func FindEncryptedRawTransaction(hash []byte) (*EncryptedRawTransaction, error) {
 	var t EncryptedRawTransaction

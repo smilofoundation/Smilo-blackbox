@@ -246,6 +246,7 @@ func InitRouting() (*mux.Router, *mux.Router) {
 	privateAPI.HandleFunc("/send", api.Send).Methods("POST")
 	privateAPI.HandleFunc("/sendraw", api.SendRaw).Methods("POST")
 	privateAPI.HandleFunc("/receive", api.Receive).Methods("GET")
+	privateAPI.HandleFunc("/storeraw", api.StoreRaw).Methods("POST")
 	privateAPI.HandleFunc("/sendsignedtx", api.SendSignedTx).Methods("POST")
 	privateAPI.HandleFunc("/receiveraw", api.ReceiveRaw).Methods("GET")
 	privateAPI.HandleFunc("/delete", api.Delete).Methods("POST")
