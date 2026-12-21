@@ -19,8 +19,10 @@ package encoding
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 
 	"github.com/sirupsen/logrus"
+	"golang.org/x/crypto/sha3"
 
 	"io/ioutil"
 
@@ -95,8 +97,8 @@ func EncodePayloadData(payload []byte, sender []byte, recipients [][]byte) (*Enc
 	return &e, nil
 }
 
-// Decode will decode
-func (e *EncodedPayloadData) Decode(to []byte) []byte {
+// MasterKey opens the box of the key "to" and gives the key which encrypts the cipher text, nil when no box opens.
+func (e *EncodedPayloadData) MasterKey(to []byte) []byte {
 	var publicKey = to
 	privateKey := crypt.GetPrivateKey(e.Sender)
 	if privateKey == nil {
@@ -109,13 +111,98 @@ func (e *EncodedPayloadData) Decode(to []byte) []byte {
 	for _, recipient := range e.RecipientList {
 		masterKey = crypt.DecryptPayload(sharedKey, recipient, e.RecipientNonce)
 		if len(masterKey) > 0 {
-			break
+			return masterKey
 		}
 	}
-	if len(masterKey) > 0 {
+	return nil
+}
+
+// Decode will decode
+func (e *EncodedPayloadData) Decode(to []byte) []byte {
+	if masterKey := e.MasterKey(to); len(masterKey) > 0 {
 		return crypt.DecryptPayload(masterKey, e.Cipher, e.Nonce)
 	}
 	return nil
+}
+
+// Sizes of the fields of a payload which this vault makes: a public key, a nonce of NaCl, and the box of a master key.
+const (
+	keySize   = 32
+	nonceSize = 24
+	boxSize   = keySize + 16 // a master key with the authenticator of the box
+
+	// MaxBoxes is the most recipients (with the key of the sender) of a payload which a vault takes with a key: a push is
+	// read and tried with every box of it.
+	MaxBoxes = 1024
+)
+
+// rawKeyTag keeps a RawKey from ever being the hash of a whole payload (the key of a payload which is sent in one step).
+const rawKeyTag = "smilo-blackbox raw payload key v1"
+
+// RawKey is the key of a payload which does not depend on who it is sent to: the hash of the sender, the cipher text and its
+// nonce. A raw transaction is stored (/storeraw) before its recipients are known, and the transaction which is signed holds
+// this key, so the payload which the recipients get (/sendsignedtx) has the same cipher text, the same nonce and so the same
+// key, whatever boxes it has.
+func (e *EncodedPayloadData) RawKey() []byte {
+	var buffer bytes.Buffer
+	serializeBytes([]byte(rawKeyTag), &buffer)
+	serializeBytes(e.Sender, &buffer)
+	serializeBytes(e.Cipher, &buffer)
+	serializeBytes(e.Nonce, &buffer)
+	sum := sha3.Sum512(buffer.Bytes())
+	return sum[:]
+}
+
+// WellFormed reports whether the fields have the sizes of a payload which this vault makes. A payload which comes from a
+// peer is stored under its RawKey only when it does, so the key of an empty payload (which anyone could fill) is not one.
+func (e *EncodedPayloadData) WellFormed() bool {
+	return len(e.Sender) == keySize && len(e.Nonce) == nonceSize && len(e.RecipientNonce) == nonceSize &&
+		len(e.Cipher) > 0 && len(e.RecipientList) > 0 && len(e.RecipientList) <= MaxBoxes && boxesHaveTheirSize(e.RecipientList)
+}
+
+func boxesHaveTheirSize(boxes [][]byte) bool {
+	for _, box := range boxes {
+		if len(box) != boxSize {
+			return false
+		}
+	}
+	return true
+}
+
+// ReEncodeRaw makes the payload of a raw transaction for its recipients: the same sender, cipher text and nonce (so the same
+// RawKey), a box of the master key for each recipient and one for "own", the key of this vault which reads it back. "to" is
+// the key which opens the stored payload.
+func ReEncodeRaw(raw *EncodedPayloadData, to []byte, own []byte, recipients [][]byte) (*EncodedPayloadData, error) {
+	masterKey := raw.MasterKey(to)
+	if len(masterKey) == 0 {
+		return nil, errors.New("the stored payload does not open with the key of this vault")
+	}
+	senderPrivate := crypt.GetPrivateKey(raw.Sender)
+	if senderPrivate == nil {
+		return nil, errors.New("the sender of the stored payload is not a key of this vault")
+	}
+	recipientsNonce, err := crypt.NewRandomNonce()
+	if err != nil {
+		return nil, err
+	}
+	keys := make([][]byte, 0, len(recipients)+1)
+	keys = append(keys, own)
+	for _, recipient := range recipients {
+		if !bytes.Equal(recipient, own) {
+			keys = append(keys, recipient)
+		}
+	}
+	boxes := make([][]byte, len(keys))
+	for i, key := range keys {
+		boxes[i] = crypt.EncryptPayload(crypt.ComputeSharedKey(senderPrivate, key), masterKey, recipientsNonce)
+	}
+	return &EncodedPayloadData{
+		Sender:         raw.Sender,
+		Cipher:         raw.Cipher,
+		Nonce:          raw.Nonce,
+		RecipientNonce: recipientsNonce,
+		RecipientList:  boxes,
+	}, nil
 }
 
 func serializeBytes(data []byte, buffer *bytes.Buffer) {

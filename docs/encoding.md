@@ -71,6 +71,24 @@ Decode will decode
 
 
 
+### <a name="EncodedPayloadData.RawKey">func</a> (\*EncodedPayloadData) [RawKey](/src/target/encoded_payload_data.go)
+``` go
+func (e *EncodedPayloadData) RawKey() []byte
+```
+RawKey is the key of the payload of a raw transaction: the hash of the sender, the cipher text and the nonce, with a domain tag. It does not depend on the recipients, so the vault of the sender can give it to the client before the recipients are known, and the recipients keep the payload under it.
+
+
+
+
+### <a name="EncodedPayloadData.WellFormed">func</a> (\*EncodedPayloadData) [WellFormed](/src/target/encoded_payload_data.go)
+``` go
+func (e *EncodedPayloadData) WellFormed() bool
+```
+WellFormed says whether the fields have the sizes of a payload which this vault makes (sender 32 bytes, nonces 24, a cipher text, boxes of 48 bytes, at least one and at most MaxBoxes = 1024).
+
+
+
+
 ### <a name="EncodedPayloadData.Serialize">func</a> (\*EncodedPayloadData) [Serialize](/src/target/encoded_payload_data.go?s=1207:1255#L40)
 ``` go
 func (e *EncodedPayloadData) Serialize() *[]byte

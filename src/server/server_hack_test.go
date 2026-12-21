@@ -74,6 +74,17 @@ func TestMain(m *testing.M) {
 			}
 			return client.Client.Post(url, contentType, body)
 		}
+	// a push with a key (a raw transaction): the peer of the tests keeps it and answers the key, as a vault does
+	client.RequestResponseFunction =
+		func(req *http.Request) (*http.Response, error) {
+			if strings.Contains(req.URL.String(), "http://test") {
+				return &http.Response{
+					Body:       ioutil.NopCloser(bytes.NewBuffer([]byte(req.Header.Get(utils.HeaderKey)))),
+					StatusCode: http.StatusCreated,
+				}, nil
+			}
+			return client.Client.Do(req)
+		}
 
 	retcode := m.Run()
 	os.Exit(retcode)

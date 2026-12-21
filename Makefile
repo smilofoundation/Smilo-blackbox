@@ -8,7 +8,7 @@ GO ?= latest
 
 GIT_REV=$$(git rev-parse --short HEAD)
 
-VERSION='v2-0'
+VERSION='v2-2'
 
 DOCKERVERSION=latest
 

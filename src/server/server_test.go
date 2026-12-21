@@ -452,6 +452,6 @@ func createEncryptedRawTransaction() *types.EncryptedRawTransaction {
 	fromValue := pubkey
 	payload := []byte("12345")
 	encPayloadData, _ := encoding.EncodePayloadData(payload, fromValue, toValues)
-	encTrans := types.NewEncryptedRawTransaction(*encPayloadData.Serialize(), encPayloadData.Sender)
+	encTrans := types.NewEncryptedRawTransactionWithKey(encPayloadData.RawKey(), *encPayloadData.Serialize(), encPayloadData.Sender)
 	return encTrans
 }

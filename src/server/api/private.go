@@ -17,6 +17,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -24,6 +25,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"Smilo-blackbox/src/data/types"
 
@@ -176,7 +178,7 @@ func Send(w http.ResponseWriter, r *http.Request) {
 	requestError(w, http.StatusInternalServerError, err.Error())
 }
 
-// SendSignedTx It receives header "c11n-to" and raw transaction hash body and returns Status Code 200 and transaction hash.
+// SendSignedTx It receives header "c11n-to" and the key of a stored raw transaction (base64, the body) and returns Status Code 200 and the RawKey of the payload which the recipients got. It opens the stored payload and makes one with the same sender, cipher text and nonce (so the same RawKey), with a box for this vault and one for each recipient; it keeps it under the RawKey and pushes it to every recipient with the header "c11n-key", and a recipient which does not answer that key (a vault older than v2.0.2 answers another hash) is an error: Status Code 417. A stored payload whose key is not its RawKey (stored by a release before v2.0.2) is refused with 400 before anything is sent, and so is one with more than 1024 recipients.
 func SendSignedTx(w http.ResponseWriter, r *http.Request) {
 	var err error
 
@@ -227,22 +229,58 @@ func SendSignedTx(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	encPayload := encoding.Deserialize(encRawTrans.EncodedPayload)
-	payload := encPayload.Decode(crypt.GetPublicKeys()[0])
-	encTrans, err := createNewEncodedTransaction(w, r, payload, encRawTrans.Sender, recipients)
-
-	if err == nil {
-		txEncoded := base64.StdEncoding.EncodeToString(encTrans.Hash)
-		log.WithField("txEncoded", txEncoded).Info("Created transaction, ")
-		_, err = w.Write([]byte(txEncoded))
-		if err == nil {
-			w.Header().Set("Content-Type", "text/plain")
-			return
+	// The payload of the recipients is the stored one with their boxes: the same cipher text and nonce, so the same key
+	// as the one which /storeraw gave and the transaction holds. (It was made again with a new master key, so it had
+	// another hash, which no transaction held.)
+	own := crypt.GetPublicKeys()[0]
+	encPayload, err := encoding.ReEncodeRaw(encoding.Deserialize(encRawTrans.EncodedPayload), own, own, recipients)
+	if err != nil {
+		message := fmt.Sprintf("Error Encoding Payload on Request: url: %s, err: %s", r.URL, err)
+		log.Error(message)
+		requestError(w, http.StatusInternalServerError, message)
+		return
+	}
+	rawKey := encPayload.RawKey()
+	if !bytes.Equal(rawKey, key) {
+		// a record of /storeraw of a vault before v2.0.2 is under the hash of all of its payload: the recipients would get
+		// the payload under another key than the one which the transaction holds
+		message := fmt.Sprintf("Raw Transaction key: %s is not the key of its payload (stored by a release before v2.0.2): store the payload again", hex.EncodeToString(key))
+		log.Error(message)
+		requestError(w, http.StatusBadRequest, message)
+		return
+	}
+	if !encPayload.WellFormed() {
+		message := fmt.Sprintf("Too many recipients: a payload has at most %d boxes", encoding.MaxBoxes)
+		log.Error(message)
+		requestError(w, http.StatusBadRequest, message)
+		return
+	}
+	serialized := *encPayload.Serialize()
+	// this vault reads it back (the node asks for it when it runs the transaction)
+	if err = types.CreateEncryptedTransaction(rawKey, serialized, time.Now()).Save(); err != nil {
+		message := "Error saving encrypted transaction."
+		log.WithError(err).Error(message)
+		requestError(w, http.StatusInternalServerError, message)
+		return
+	}
+	var failed []string
+	for _, recipient := range recipients {
+		if err = pushKeyedTransaction(rawKey, serialized, recipient); err != nil {
+			log.WithError(err).Errorf("Failed to push to %s", base64.StdEncoding.EncodeToString(recipient))
+			failed = append(failed, base64.StdEncoding.EncodeToString(recipient))
 		}
-		log.WithError(err).Error("Could not w.Write")
-		requestError(w, http.StatusInternalServerError, err.Error())
+	}
+	if len(failed) > 0 {
+		requestError(w, http.StatusExpectationFailed, "Unable to find peers for: "+strings.Join(failed, ","))
+		return
 	}
 
+	txEncoded := base64.StdEncoding.EncodeToString(rawKey)
+	log.WithField("txEncoded", txEncoded).Info("Created transaction, ")
+	w.Header().Set("Content-Type", "text/plain")
+	if _, err = w.Write([]byte(txEncoded)); err != nil {
+		log.WithError(err).Error("Could not w.Write")
+	}
 }
 
 func splitToString(to string) ([][]byte, []string) {

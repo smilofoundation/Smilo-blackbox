@@ -29,7 +29,7 @@ import (
 
 const (
 	//BlackBoxVersion holds bb version
-	BlackBoxVersion = "v2.0.0"
+	BlackBoxVersion = "v2.0.2"
 	//UpcheckMessage http up check msg
 	UpcheckMessage = "I'm up!"
 
